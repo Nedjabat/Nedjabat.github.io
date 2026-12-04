@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find Ryan a GF.com</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,300;1,9..144,500&family=Work+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf3f4;
+    --ink: #3b1020;
+    --rose: #b3345a;
+    --muted: #8a6573;
+    --line: #e3cdd3;
+    --tile-w: 260px;
+    --tile-h: 340px;
+    --gap: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Work Sans", system-ui, sans-serif;
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+  h1, h2 {
+    font-family: "Fraunces", Georgia, serif;
+    font-style: italic;
+    font-weight: 300;
+    color: var(--rose);
+    letter-spacing: -0.03em;
+    margin: 0;
+  }
+  header {
+    padding: clamp(48px, 10vw, 120px) 24px 32px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  h1 { font-size: clamp(56px, 11vw, 140px); line-height: .95; }
+
+  /* Sliding photos */
+  .slider { overflow: hidden; padding: 8px 0; }
+  .track {
+    display: flex;
+    gap: var(--gap);
+    width: max-content;
+    animation: slide var(--duration, 40s) linear infinite;
+  }
+  .tile {
+    flex: none;
+    width: var(--tile-w);
+    height: var(--tile-h);
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--line);
+  }
+  .tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  @keyframes slide { to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) {
+    .track { animation: none; }
+    .slider { overflow-x: auto; }
+  }
+
+  /* Contact */
+  .contact { max-width: 560px; margin: 0 auto; padding: 96px 24px 96px; }
+  h2 { font-size: clamp(48px, 10vw, 88px); line-height: 1; margin-bottom: 32px; }
+  label { display: block; font-weight: 500; margin-bottom: 6px; }
+  input, textarea {
+    width: 100%;
+    font: inherit;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 12px 14px;
+    margin-bottom: 20px;
+  }
+  textarea { min-height: 140px; resize: vertical; }
+  input:focus-visible, textarea:focus-visible, button:focus-visible {
+    outline: 3px solid var(--rose);
+    outline-offset: 2px;
+  }
+  .hp { position: absolute; left: -9999px; }
+  button[type="submit"] {
+    font: inherit; font-weight: 500;
+    background: var(--rose); color: #fff;
+    border: 0; border-radius: 4px;
+    padding: 12px 28px; cursor: pointer;
+  }
+  button[disabled] { opacity: .6; cursor: default; }
+  #status { margin: 16px 0 0; min-height: 1.5em; color: var(--muted); }
+  #status.error { color: #a1182f; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Find Ryan a GF.com</h1>
+</header>
+
+<section class="slider" aria-label="Photos">
+  <div class="track" id="track"></div>
+</section>
+
+<section class="contact">
+  <h2>Interested?</h2>
+  <form id="form" novalidate>
+    <label for="email">Your email</label>
+    <input id="email" name="email" type="email" autocomplete="email" required>
+
+    <label for="message">Message</label>
+    <textarea id="message" name="message" required></textarea>
+
+    <!-- Spam trap: real people never see or fill this in -->
+    <input class="hp" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+    <button type="submit" id="send">Send message</button>
+    <p id="status" role="status" aria-live="polite"></p>
+  </form>
+</section>
+
+<script>
+  // 1. Photos: put images in the images/ folder and list them here.
+  const photos = [
+    // { src: "images/IMG20250405234858.jpg", alt: "Describe the photo" },
+    // { src: "images/IMG20250516125323.jpg", alt: "Describe the photo2" },
+  ];
+
+  // 2. Form: paste your Web3Forms access key here (see setup steps).
+  const ACCESS_KEY = "7704a1f1-4b83-4bd8-be3c-7bdd54a6e84e";
+
+  /* ---------- sliding photos ---------- */
+  const track = document.getElementById("track");
+  const tileW = 260, gap = 14, pxPerSecond = 60;
+
+  // With no photos yet, show blank tiles so the motion is visible.
+  const items = photos.length
+    ? photos
+    : Array.from({ length: 6 }, () => null);
+
+  // Repeat the set until one half of the track is wider than two screens,
+  // then duplicate that half so the loop restarts without a visible jump.
+  const setWidth = items.length * (tileW + gap);
+  const repeats = Math.max(1, Math.ceil((window.innerWidth * 2) / setWidth));
+  const half = [];
+  for (let r = 0; r < repeats; r++) half.push(...items);
+
+  [...half, ...half].forEach((p, idx) => {
+    const tile = document.createElement("div");
+    tile.className = "tile";
+    if (p) {
+      const img = document.createElement("img");
+      img.src = p.src;
+      img.alt = idx < half.length ? p.alt : "";   // alt once, not on the duplicate half
+      img.loading = "lazy";
+      tile.appendChild(img);
+    }
+    if (idx >= half.length) tile.setAttribute("aria-hidden", "true");
+    track.appendChild(tile);
+  });
+  track.style.setProperty("--duration", (half.length * (tileW + gap)) / pxPerSecond + "s");
+
+  /* ---------- contact form ---------- */
+  const form = document.getElementById("form");
+  const statusEl = document.getElementById("status");
+  const sendBtn = document.getElementById("send");
+
+  function setStatus(text, isError) {
+    statusEl.textContent = text;
+    statusEl.classList.toggle("error", !!isError);
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = form.email.value.trim();
+    const message = form.message.value.trim();
+
+    if (!/^\S+@\S+\.\S+$/.test(email)) { setStatus("Enter a valid email address.", true); form.email.focus(); return; }
+    if (!message) { setStatus("Write a message before sending.", true); form.message.focus(); return; }
+    if (form._gotcha.value) return;   // bot filled the trap field
+    if (ACCESS_KEY.includes("YOUR_ACCESS_KEY")) { setStatus("The form isn't connected yet. Add your Web3Forms access key in love.html.", true); return; }
+
+    sendBtn.disabled = true;
+    setStatus("Sending…");
+    try {
+      const res = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({
+          access_key: ACCESS_KEY,
+          subject: "New message: Find Ryan a GF.com",
+          from_name: "Find Ryan a GF.com",
+          email,
+          message
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error("Request failed");
+      form.reset();
+      setStatus("Sent. Thank you, I'll be in touch.");
+    } catch (err) {
+      setStatus("Couldn't send your message. Try again in a moment.", true);
+    } finally {
+      sendBtn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
